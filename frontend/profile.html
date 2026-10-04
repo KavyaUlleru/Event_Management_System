@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - Campus Connect Lite</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/animations.css">
+    <link rel="stylesheet" href="css/sidebar.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gradient">
+    <div class="container" style="padding: 60px 20px; max-width: 800px;">
+        <div style="margin-bottom: 30px;">
+            <button onclick="goBack()" class="btn btn-outline" style="padding: 8px 15px;">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </button>
+        </div>
+
+        <div class="glass-card card-reveal" style="padding: 40px;">
+            <div style="text-align: center; margin-bottom: 40px;">
+                <div id="userAvatar" style="width: 100px; height: 100px; background: var(--primary-color); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 3rem; font-weight: bold; margin: 0 auto 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);">
+                    U
+                </div>
+                <h2 id="displayUserName" style="margin-bottom: 5px;">User Name</h2>
+                <p id="displayUserRole" style="color: var(--secondary-color); font-weight: 600; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 1px;">Role</p>
+            </div>
+
+            <form id="profileForm" onsubmit="handleProfileUpdate(event)" autocomplete="off">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="form-group">
+                        <label>Username / Full Name</label>
+                        <input type="text" id="profileName" class="form-control" required placeholder="Enter your name" autocomplete="off" spellcheck="false">
+                    </div>
+                    <div class="form-group">
+                        <label>Email (Account ID)</label>
+                        <input type="email" id="profileEmail" class="form-control" readonly style="background: rgba(255,255,255,0.05); cursor: not-allowed; color: var(--text-muted);">
+                        <small style="color: var(--text-muted); font-size: 0.75rem;">Email cannot be changed</small>
+                    </div>
+                </div>
+
+                <div class="form-group" id="collegeGroup" style="margin-top: 20px;">
+                    <label>College Name</label>
+                    <select id="profileCollege" class="form-control" required>
+                        <option value="">Select College</option>
+                        <option value="VVIT">VVIT</option>
+                        <option value="SRM">SRM</option>
+                        <option value="VIT">VIT</option>
+                        <option value="IIT">IIT</option>
+                        <option value="NIT">NIT</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <hr style="border: 0; border-top: 1px solid var(--glass-border); margin: 40px 0;">
+
+                <h3 style="margin-bottom: 20px;"><i class="fas fa-lock" style="margin-right: 10px;"></i> Change Password</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="form-group">
+                        <label>New Password</label>
+                        <input type="password" id="newPassword" class="form-control" placeholder="Leave blank to keep current" autocomplete="new-password">
+                    </div>
+                    <div class="form-group">
+                        <label>Confirm New Password</label>
+                        <input type="password" id="confirmPassword" class="form-control" placeholder="Repeat new password" autocomplete="new-password">
+                    </div>
+                </div>
+
+                <div style="margin-top: 40px;">
+                    <button type="submit" id="submitBtn" class="btn" style="width: 100%; padding: 15px; font-size: 1.1rem;">
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        const user = JSON.parse(localStorage.getItem('user'));
+        
+        if (!user) {
+            window.location.href = 'login.html';
+        }
+
+        // Initialize Page
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('displayUserName').textContent = user.name;
+            document.getElementById('displayUserRole').textContent = user.role;
+            document.getElementById('userAvatar').textContent = user.name.charAt(0).toUpperCase();
+            
+            document.getElementById('profileName').value = user.name;
+            document.getElementById('profileEmail').value = user.email;
+            document.getElementById('profileCollege').value = user.college || '';
+
+            // Hide college for admin and club roles
+            if (user.role === 'admin' || user.role === 'club') {
+                document.getElementById('collegeGroup').style.display = 'none';
+            }
+        });
+
+        async function handleProfileUpdate(e) {
+            e.preventDefault();
+            const submitBtn = document.getElementById('submitBtn');
+            const name = document.getElementById('profileName').value;
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+
+            if (newPassword && newPassword !== confirmPassword) {
+                alert("Passwords do not match!");
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Saving...';
+
+            try {
+                const name = document.getElementById('profileName').value;
+                const college = document.getElementById('profileCollege').value;
+                const data = { name, college };
+                if (newPassword) data.password = newPassword;
+
+                const response = await fetchAPI('/auth/profile', 'PUT', data, getToken());
+                
+                // Update Local Storage
+                const updatedUser = { ...user, name: response.name, college: response.college };
+                if (response.token) updatedUser.token = response.token;
+                localStorage.setItem('user', JSON.stringify(updatedUser));
+
+                alert('Profile updated successfully!');
+                
+                // Refresh visuals
+                document.getElementById('displayUserName').textContent = updatedUser.name;
+                document.getElementById('userAvatar').textContent = updatedUser.name.charAt(0).toUpperCase();
+                document.getElementById('newPassword').value = '';
+                document.getElementById('confirmPassword').value = '';
+
+            } catch (error) {
+                alert(error.message || 'Failed to update profile');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Save Changes';
+            }
+        }
+
+        function goBack() {
+            const role = user.role;
+            if (role === 'admin') window.location.href = 'dashboard-admin.html';
+            else if (role === 'club') window.location.href = 'dashboard-club.html';
+            else window.location.href = 'dashboard-student.html';
+        }
+    </script>
+</body>
+</html>

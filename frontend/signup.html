@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up - Campus Connect Lite</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .password-container {
+            position: relative;
+        }
+        .password-toggle {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: color 0.3s;
+            z-index: 10;
+        }
+        .password-toggle:hover {
+            color: var(--primary-color);
+        }
+        .form-control {
+            padding-right: 45px !important;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="container">
+            <nav>
+                <div class="logo"><a href="index.html" style="text-decoration:none; color:var(--primary-color)">Campus
+                        Connect Lite</a></div>
+            </nav>
+        </div>
+    </header>
+
+    <div class="auth-container">
+        <div class="glass-card auth-box">
+            <h2 style="margin-bottom: 20px;">Create Account</h2>
+            <form id="signupForm" autocomplete="off">
+                <div class="form-group">
+                    <label>Full Name / Club Name</label>
+                    <input type="text" id="name" class="form-control" placeholder="Enter name" required autocomplete="off" spellcheck="false">
+                </div>
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="email" class="form-control" placeholder="Enter email" required autocomplete="off" spellcheck="false">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <div class="password-container">
+                        <input type="password" id="password" class="form-control" placeholder="Create password" required autocomplete="new-password">
+                        <i class="fas fa-eye password-toggle" onclick="togglePasswordVisibility('password', this)"></i>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Confirm Password</label>
+                    <div class="password-container">
+                        <input type="password" id="confirm-password" class="form-control" placeholder="Confirm password" required autocomplete="new-password">
+                        <i class="fas fa-eye password-toggle" onclick="togglePasswordVisibility('confirm-password', this)"></i>
+                    </div>
+                </div>
+                <div class="form-group" id="collegeGroup">
+                    <label>College Name</label>
+                    <select id="college" class="form-control" required>
+                        <option value="">Select College</option>
+                        <option value="VVIT">VVIT</option>
+                        <option value="SRM">SRM</option>
+                        <option value="VIT">VIT</option>
+                        <option value="IIT">IIT</option>
+                        <option value="NIT">NIT</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>I am a...</label>
+                    <select id="role" class="form-control" onchange="toggleDescription()">
+                        <option value="student">Student</option>
+                        <option value="club">Club Organizer</option>
+                    </select>
+                </div>
+                <div class="form-group" id="descGroup" style="display: none;">
+                    <label>Club Description</label>
+                    <textarea id="description" class="form-control" placeholder="About the club"></textarea>
+                </div>
+                <button type="submit" class="btn" style="width: 100%;">Sign Up</button>
+            </form>
+            <p style="margin-top: 15px; color: var(--text-muted);">
+                Already have an account? <a href="login.html" style="color: var(--primary-color);">Login</a>
+            </p>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        // Check URL params for role
+        const urlParams = new URLSearchParams(window.location.search);
+        const roleParam = urlParams.get('role');
+        if (roleParam) {
+            document.getElementById('role').value = roleParam;
+            toggleDescription();
+        }
+
+        function toggleDescription() {
+            const role = document.getElementById('role').value;
+            const descGroup = document.getElementById('descGroup');
+            const collegeGroup = document.getElementById('collegeGroup');
+            const collegeSelect = document.getElementById('college');
+
+            if (role === 'club') {
+                descGroup.style.display = 'block';
+                // Clubs are only for the host college
+                collegeGroup.style.display = 'none';
+                collegeSelect.value = 'VVIT';  // Default to host college
+            } else {
+                descGroup.style.display = 'none';
+                collegeGroup.style.display = 'block';
+                // Don't reset college value, let them choose
+            }
+        }
+
+        function togglePasswordVisibility(inputId, icon) {
+            const input = document.getElementById(inputId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+
+        document.getElementById('signupForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+            const college = document.getElementById('college').value;
+            const role = document.getElementById('role').value;
+            const description = document.getElementById('description').value;
+
+            if (password !== confirmPassword) {
+                alert('Passwords do not match!');
+                return;
+            }
+
+            try {
+                const data = await fetchAPI('/auth/signup', 'POST', {
+                    name, email, password, college, role, description
+                });
+
+                localStorage.setItem('token', data.token);
+                localStorage.setItem('role', data.role);
+                localStorage.setItem('user', JSON.stringify(data));
+
+                redirectUser(data.role);
+            } catch (error) {
+                alert(error.message);
+            }
+        });
+    </script>
+</body>
+
+</html>
