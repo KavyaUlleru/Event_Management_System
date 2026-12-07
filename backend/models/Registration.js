@@ -51,7 +51,7 @@ registrationSchema.methods.generateShareableToken = function () {
 
 // Generate QR code
 registrationSchema.methods.generateQRCode = async function () {
-    const baseUrl = process.env.APP_URL || 'http://localhost:5000';
+    const baseUrl = process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5000';
     const qrData = `${baseUrl}/verify-registration.html?token=${this.shareableToken}`;
 
     try {

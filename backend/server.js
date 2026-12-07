@@ -48,9 +48,7 @@ app.use('/api/features', require('./routes/featureRoutes'));
 app.use('/api/users', require('./routes/userRoutes'));
 app.use('/api/venues', require('./routes/venueRoutes'));
 
-app.get('/', (req, res) => {
-    res.send('API is running...');
-});
+app.use(express.static(path.join(__dirname, '..', 'frontend')));
 
 const PORT = process.env.PORT || 5000;
 

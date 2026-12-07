@@ -494,7 +494,7 @@ router.post('/:id/register', protect, authorize('student'), async (req, res) => 
                 year: registration.year,
                 qrCode: registration.qrCode,
                 shareableToken: registration.shareableToken,
-                shareableLink: `${process.env.APP_URL || 'http://localhost:5000'}/verify-registration.html?token=${registration.shareableToken}`,
+                shareableLink: `${process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5000'}/verify-registration.html?token=${registration.shareableToken}`,
                 event: registration.event,
                 registeredAt: registration.registeredAt
             }
